@@ -11,8 +11,23 @@
   warnings.NON_ASCII_ENGLISH = '此字段需半角英文，仍有中文或日文时请人工修改';
   warnings.DIMENSION_OVER_1M = '⚠ 尺寸超过 1m（100cm），请再次确认检品报告是否输入有误（如单位或小数点错误）';
   const readyStatuses = new Set(['EXTRACTED','CONVERTED','CROSS_CHECKED','DEFAULTED','MANUAL_CONFIRMED']);
+  const embedMode = new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window;
+  const ALLOWED_EMBED_ORIGINS = new Set(['https://new-product-pro.pages.dev', 'https://seria-scm-shanghai.github.io']);
+  let embedParentOrigin = '*';
+  let embedRequestId = '';
+  let embedExpectedJan = '';
   let accessCode = '';
   let settings, batch, activeJan, filter = 'all', selectedFiles = [], working = false, previewTimer = null;
+
+  function allowedParentOrigin(origin) {
+    if (!origin) return false;
+    if (ALLOWED_EMBED_ORIGINS.has(origin)) return true;
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  }
+  function postToParent(payload, transfer = []) {
+    if (!embedMode) return;
+    window.parent.postMessage(payload, embedParentOrigin || '*', transfer);
+  }
 
   function element(tag, className, text) {
     const item = document.createElement(tag);
@@ -54,6 +69,7 @@
     $('preview').disabled = value || !permitted('file.import') || !selectedFiles.length;
     if (!previewTimer) $('preview').textContent = value ? '正在处理…' : '生成预览';
     $('export-zip').disabled = value || !batch || !permitted('file.export');
+    if ($('embed-cancel')) $('embed-cancel').disabled = value;
     $('files').disabled = value || !permitted('file.import');
     $('record').disabled = value;
     $('normalize-names').disabled = value || !batch || !editable('商品名称');
@@ -340,7 +356,23 @@
     }
     const baseName = exportBaseName();
     const response = await request('/export.zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({records:batch.records.map(workingCopy),filename:baseName,force:true})});
-    const url = URL.createObjectURL(await response.blob());
+    const blob = await response.blob();
+    if (embedMode) {
+      const zipBytes = await blob.arrayBuffer();
+      const first = batch.records[0];
+      postToParent({
+        type: 'scm-reg:confirmed',
+        requestId: embedRequestId,
+        filename: baseName + '.zip',
+        zipBytes,
+        jan: first?.jan || '',
+        managementNumber: first?.management_number || '',
+        productName: first?.fields?.['商品名称']?.value || '',
+      }, [zipBytes]);
+      message('已生成登录资料压缩包并回传，正在自动上传…');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
     const link = element('a');
     link.href = url;
     link.download = baseName + '.zip';
@@ -442,9 +474,62 @@
     catch (error) { accessCode = ''; throw error; }
     $('pilot-code').value = '';
     $('pilot-login').hidden = true;
-    $('pilot-upload').hidden = false;
+    $('pilot-upload').hidden = embedMode;
     $('pilot-workspace').hidden = false;
     message('');
+    if (embedMode) {
+      document.body.classList.add('embed-mode');
+      $('export-zip').textContent = '确认无误 · 一并上传';
+      if ($('embed-cancel')) $('embed-cancel').hidden = false;
+      postToParent({ type: 'scm-reg:ready' });
+    }
+  }
+  if ($('embed-cancel')) {
+    $('embed-cancel').onclick = () => {
+      postToParent({ type: 'scm-reg:cancel', requestId: embedRequestId });
+    };
+  }
+  if (embedMode) {
+    window.addEventListener('message', event => {
+      if (!allowedParentOrigin(event.origin)) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      embedParentOrigin = event.origin;
+      if (msg.type === 'scm-reg:load' && msg.fileBytes) {
+        embedRequestId = String(msg.requestId || '');
+        embedExpectedJan = String(msg.expectedJan || '').trim();
+        const fileName = String(msg.fileName || 'inspection.xlsx');
+        const file = new File([msg.fileBytes], fileName, {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        action(async () => {
+          const data = new FormData();
+          data.append('files', file);
+          startPreviewCountdown([file]);
+          try {
+            const preview = await (await request('/imports/preview', { method: 'POST', body: data })).json();
+            batch = { files: preview.files, records: preview.records };
+            activeJan = preview.records[0].jan;
+            if (embedExpectedJan && activeJan && activeJan !== embedExpectedJan) {
+              preview.records[0].errors.unshift({
+                code: 'JAN_MISMATCH_WITH_PRODUCT',
+                field: '商品コード',
+                message: `检品报告 JAN（${activeJan}）与当前商品 JAN（${embedExpectedJan}）不一致，请确认是否传错文件`,
+              });
+            }
+            setFilter('all');
+            render();
+            message('');
+            postToParent({ type: 'scm-reg:loaded', requestId: embedRequestId, jan: activeJan });
+          } catch (error) {
+            postToParent({ type: 'scm-reg:error', requestId: embedRequestId, message: error.message });
+            throw error;
+          } finally {
+            stopPreviewCountdown();
+          }
+        });
+      }
+    });
   }
   $('pilot-login').onsubmit = event => {
     event.preventDefault();

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>登录资料 · SCM</title>
-  <link rel="stylesheet" href="./app.css?v=13">
-  <script defer src="./app.js?v=25"></script>
+  <link rel="stylesheet" href="./app.css?v=14">
+  <script defer src="./app.js?v=26"></script>
 </head>
 <body data-api-path="https://cloud1-d2gcviutuf82a0f17-1429108820.ap-shanghai.app.tcloudbase.com/scm-registration-pilot" data-link-mode="true">
   <main>
@@ -38,6 +38,7 @@
             <div class="product-heading"><h2 id="product-title"></h2><span id="batch-status" class="status"></span></div>
             <div class="record-line"><label for="record">JAN</label><select id="record"></select></div>
             <div class="export-actions">
+              <button id="embed-cancel" type="button" class="button secondary" hidden>发现有误 · 返回重传</button>
               <button id="export-zip" class="button primary" title="打包下载 Excel 核对表与 CSV 上传文件">导出压缩包 (ZIP)</button>
             </div>
           </div>

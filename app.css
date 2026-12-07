@@ -275,6 +275,9 @@ td { vertical-align: middle; overflow-wrap: anywhere; }
 .confirm-issue-err { color: var(--red); margin-top: 2px; }
 .confirm-issue-miss { color: var(--amber); margin-top: 2px; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+body.embed-mode .page-header { display: none; }
+body.embed-mode main { padding-top: 8px; }
+body.embed-mode .workspace { margin-top: 0; }
 
 @media (max-width: 1080px) {
   th:nth-child(1) { width: 28%; }
