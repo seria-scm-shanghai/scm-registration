@@ -154,6 +154,7 @@
       if (first) sourceCell.append(details);
       if (item.status !== 'MANUAL_CONFIRMED') for (const warning of item.warnings) sourceCell.append(element('div', warning === 'DIMENSION_OVER_1M' ? 'value-note alert-warn' : 'value-note', warnings[warning] || warning));
       input.oninput = () => {
+        autoResizeTextarea(input);
         if (!editable(key)) return;
         if (input.value === initialValue) delete edits[key];
         else edits[key] = input.value;
@@ -164,6 +165,7 @@
         input.oninput();
       };
       row.append(name,valueCell,sourceCell); $('fields').append(row);
+      autoResizeTextarea(input);
     }
     if (!$('fields').children.length) { const row = element('tr'); const cell = element('td','placeholder','没有符合此筛选的字段'); cell.colSpan = 3; row.append(cell); $('fields').append(row); }
   }
@@ -200,9 +202,15 @@
     renderFields(); busy(working);
     syncStickyOffset();
   }
+  function autoResizeTextarea(el) {
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(27, el.scrollHeight + 2) + 'px';
+  }
   function syncStickyOffset() {
     const header = document.querySelector('.review-header');
     if (header) document.documentElement.style.setProperty('--sticky-header-h', header.offsetHeight + 'px');
+    for (const ta of $('fields').querySelectorAll('textarea')) autoResizeTextarea(ta);
   }
   window.addEventListener('resize', syncStickyOffset);
   function workingCopy(item) {

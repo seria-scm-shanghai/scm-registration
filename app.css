@@ -191,7 +191,7 @@ td { vertical-align: middle; overflow-wrap: anywhere; }
   color: var(--ink);
   line-height: 1.4;
 }
-.value-cell textarea { resize: vertical; }
+.value-cell textarea { resize: none; overflow: hidden; }
 .value-cell :disabled { background: #f8faf9; color: var(--muted); }
 .source-cell { color: var(--muted); font-size: 11px; }
 .review-label { font-weight: 500; white-space: pre-wrap; }
