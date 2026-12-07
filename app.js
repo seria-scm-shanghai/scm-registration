@@ -12,7 +12,7 @@
   warnings.DIMENSION_OVER_1M = '⚠ 尺寸超过 1m（100cm），请再次确认检品报告是否输入有误（如单位或小数点错误）';
   const readyStatuses = new Set(['EXTRACTED','CONVERTED','CROSS_CHECKED','DEFAULTED','MANUAL_CONFIRMED']);
   let accessCode = '';
-  let settings, batch, activeJan, filter = 'all', selectedFiles = [], working = false;
+  let settings, batch, activeJan, filter = 'all', selectedFiles = [], working = false, previewTimer = null;
 
   function element(tag, className, text) {
     const item = document.createElement(tag);
@@ -52,7 +52,7 @@
     working = value;
     document.body.classList.toggle('busy', value);
     $('preview').disabled = value || !permitted('file.import') || !selectedFiles.length;
-    $('preview').textContent = value ? '正在处理…' : '生成预览';
+    if (!previewTimer) $('preview').textContent = value ? '正在处理…' : '生成预览';
     $('export-zip').disabled = value || !batch || !permitted('file.export');
     $('files').disabled = value || !permitted('file.import');
     $('record').disabled = value;
@@ -353,6 +353,29 @@
   zone.ondragover = event => { event.preventDefault(); zone.classList.add('dragging'); };
   zone.ondragleave = () => zone.classList.remove('dragging');
   zone.ondrop = event => { event.preventDefault(); zone.classList.remove('dragging'); if (!working && permitted('file.import')) setFiles([...event.dataTransfer.files]); };
+  function startPreviewCountdown(files) {
+    stopPreviewCountdown();
+    const totalMb = files.reduce((n, f) => n + f.size, 0) / (1024 * 1024);
+    let remaining = Math.max(6, Math.min(45, files.length * 5 + Math.ceil(totalMb * 2)));
+    const tick = () => {
+      if (remaining > 0) {
+        $('preview').textContent = `生成中 (${remaining}s)`;
+        message(`正在生成预览（共 ${files.length} 份文件），预计剩余 ${remaining} 秒…`);
+        remaining -= 1;
+      } else {
+        $('preview').textContent = '生成中 (即将完成…)';
+        message(`正在生成预览（共 ${files.length} 份文件），即将完成…`);
+      }
+    };
+    tick();
+    previewTimer = setInterval(tick, 1000);
+  }
+  function stopPreviewCountdown() {
+    if (previewTimer) {
+      clearInterval(previewTimer);
+      previewTimer = null;
+    }
+  }
   $('preview').onclick = () => action(async () => {
     const mb = 1024 * 1024;
     if (selectedFiles.length > settings.max_files || selectedFiles.some(file =>
@@ -376,16 +399,21 @@
     const previews = [];
     const records = [];
     const jans = new Set();
-    for (const files of groups) {
-      const data = new FormData();
-      files.forEach(file => data.append('files', file));
-      const preview = await (await request('/imports/preview', {method:'POST', body:data})).json();
-      previews.push(...preview.files);
-      for (const item of preview.records) {
-        if (jans.has(item.jan)) throw new Error('同一批有重复的 JAN ' + item.jan + '，请分开上传。');
-        jans.add(item.jan);
-        records.push(item);
+    startPreviewCountdown(selectedFiles);
+    try {
+      for (const files of groups) {
+        const data = new FormData();
+        files.forEach(file => data.append('files', file));
+        const preview = await (await request('/imports/preview', {method:'POST', body:data})).json();
+        previews.push(...preview.files);
+        for (const item of preview.records) {
+          if (jans.has(item.jan)) throw new Error('同一批有重复的 JAN ' + item.jan + '，请分开上传。');
+          jans.add(item.jan);
+          records.push(item);
+        }
       }
+    } finally {
+      stopPreviewCountdown();
     }
     batch = {files: previews, records};
     activeJan = records[0].jan;
