@@ -452,8 +452,10 @@
   };
   busy(false);
   if (document.body.dataset.linkMode === 'true') {
-    const access = new URLSearchParams(location.hash.slice(1)).get('access');
+    const hashAccess = new URLSearchParams(location.hash.slice(1)).get('access');
+    const access = hashAccess || (() => { try { return sessionStorage.getItem('scm_reg_access') || ''; } catch { return ''; } })();
     if (access) {
+      try { sessionStorage.setItem('scm_reg_access', access); } catch {}
       message('正在连接服务…');
       action(() => enter(access));
     } else {

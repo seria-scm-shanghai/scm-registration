@@ -7,7 +7,7 @@
   --teal-light: #e9f4f1;
   --amber: #80561d;
   --red: #a03935;
-  --rail: 154px;
+  --rail: 0px;
   font: 14px Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -277,7 +277,6 @@ td { vertical-align: middle; overflow-wrap: anywhere; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 1080px) {
-  :root { --rail: 132px; }
   th:nth-child(1) { width: 28%; }
   th:nth-child(2) { width: 34%; }
 }
