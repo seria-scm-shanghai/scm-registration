@@ -118,6 +118,7 @@
       if (key.startsWith('インナーサイズ')) row.classList.add('inner-size');
       if (key === 'インナー重量(Kg)') row.classList.add('inner-weight');
       if (key.startsWith('カートンサイズ')) row.classList.add('carton-size');
+      if (key === 'NET(Kg)') row.classList.add('net-weight');
       const hasDimAlert = item.status !== 'MANUAL_CONFIRMED' && item.warnings.includes('DIMENSION_OVER_1M');
       if (hasDimAlert) row.classList.add('dimension-alert');
       const name = element('td','field-name');

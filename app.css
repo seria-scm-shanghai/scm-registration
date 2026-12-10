@@ -214,7 +214,8 @@ td { vertical-align: middle; overflow-wrap: anywhere; }
 .inner-size > td { background: #e2efd9; }
 .inner-weight > td { background: #d9e1f2; }
 .carton-size > td { background: #fff2cc; }
-.price-row .value-cell input, .margin-row .value-cell input, .inner-size .value-cell input, .inner-weight .value-cell input, .carton-size .value-cell input { background: transparent; }
+.net-weight > td { background: #ecdcf8; }
+.price-row .value-cell input, .margin-row .value-cell input, .inner-size .value-cell input, .inner-weight .value-cell input, .carton-size .value-cell input, .net-weight .value-cell input { background: transparent; }
 .dimension-alert .value-cell input { border-color: #c0392b; background: #fff5f5; font-weight: 700; color: var(--red); }
 
 .message, .record-errors {
@@ -335,11 +336,13 @@ body.embed-mode .workspace { margin-top: 0; }
   tbody tr.inner-size { background: #e2efd9; }
   tbody tr.inner-weight { background: #d9e1f2; }
   tbody tr.carton-size { background: #fff2cc; }
+  tbody tr.net-weight { background: #ecdcf8; }
   tbody tr.price-row > td,
   tbody tr.margin-row > td,
   tbody tr.inner-size > td,
   tbody tr.inner-weight > td,
-  tbody tr.carton-size > td { background: transparent; }
+  tbody tr.carton-size > td,
+  tbody tr.net-weight > td { background: transparent; }
   .value-cell input, .value-cell textarea, .value-cell select { min-height: 34px; font-size: 14px; }
   .confirm-actions { flex-direction: column-reverse; }
   .confirm-actions .button { width: 100%; }
