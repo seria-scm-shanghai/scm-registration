@@ -158,7 +158,17 @@
       if (key.includes('材質')) input.title = '每栏填写一个材质名称或 MAT_CD';
       const sourceCell = element('td','source-cell');
       const first = item.sources[0];
-      const label = element('strong','review-label',options?.[input.value] || item.review_value || first?.raw_value || '—');
+      const labelText = (() => {
+        if (key === '単価') {
+          const match = first?.formula && first.formula.match(/=\s*(.+)$/);
+          if (match) return '単価=' + match[1].replace(/\s*\+\s*/g, '+').trim();
+          const parts = (item.sources || []).slice(0, 3).map(s => (s?.raw_value ?? '').trim());
+          if (parts.length && parts.some(Boolean)) return '単価=' + parts.map(v => v || '空').join('+');
+          return '—';
+        }
+        return options?.[input.value] || item.review_value || first?.raw_value || '—';
+      })();
+      const label = element('strong','review-label',labelText);
       sourceCell.append(label);
       const details = element('details'); details.append(element('summary','','查看来源'));
       for (const source of item.sources) {
