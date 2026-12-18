@@ -362,7 +362,7 @@
     else if (jan && settings?.photo_mode === 'local') url = api + '/photos/' + encodeURIComponent(jan);
     if (!url) { btn.hidden = true; img.removeAttribute('src'); return; }
     btn.hidden = true;
-    img.onload = () => { if (record()?.jan === jan) btn.hidden = false; };
+    img.onload = () => { if (record()?.jan === jan) { btn.hidden = false; syncStickyOffset(); } };
     img.onerror = () => { btn.hidden = true; };
     img.src = url;
     btn.onclick = () => {

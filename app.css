@@ -425,19 +425,21 @@ body.embed-mode .workspace { margin-top: 0; }
 .mat-picker-empty { padding: 14px 10px; text-align: center; color: var(--muted); font-size: 12px; }
 
 .product-thumb {
-  padding: 0;
-  width: 44px;
-  height: 44px;
+  padding: 2px;
+  width: 112px;
+  height: 112px;
   flex-shrink: 0;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   background: #fff;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 1px 4px rgba(23, 46, 59, 0.08);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.product-thumb:hover { border-color: var(--teal); box-shadow: 0 2px 8px rgba(22, 119, 110, 0.18); }
+.product-thumb:hover { transform: scale(1.03); border-color: var(--teal); box-shadow: 0 4px 12px rgba(22, 119, 110, 0.22); }
 .product-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .photo-lightbox {
   max-width: min(92vw, 860px);
