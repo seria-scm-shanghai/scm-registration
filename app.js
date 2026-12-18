@@ -6,7 +6,7 @@
   const warnings = {UNIT_UNKNOWN:'原始单位不明，请核对后输入标准单位数值',SOURCE_CONFLICT:'不同来源的数值存在差异',WEIGHT_SCOPE_DIFFERENCE:'商品重量与物流重量口径不同，请确认',READING_REVIEW_REQUIRED:'已根据商品名自动生成读音，可核对或修改',CROSS_CHECK_UNAVAILABLE:'缺少可验证的交叉来源',INVALID_NUMBER:'原始数字格式异常'};
   warnings.NAME_CHANGED_READING_REVIEW = '商品名称已修改，请重新核对两个读音字段';
   warnings.PRICE_COMPONENT_MISSING = '请核对原単価、マージン和パッケージ，并填写合计';
-  warnings.ALPHANUMERIC_READING_REVIEW = '英文字母已转换为读音，数字保留原样';
+  warnings.ALPHANUMERIC_READING_REVIEW = '英文与数字已保留半角原样，请核对读音';
   warnings.READING_UNRESOLVED = '商品名中仍有无法转换的内容，请填写半角カナ';
   warnings.NON_ASCII_ENGLISH = '此字段需半角英文，仍有中文或日文时请人工修改';
   warnings.DIMENSION_OVER_1M = '⚠ 尺寸超过 1m（100cm），请再次确认检品报告是否输入有误（如单位或小数点错误）';
@@ -166,6 +166,7 @@
           if (parts.length && parts.some(Boolean)) return '単価=' + parts.map(v => v || '空').join('+');
           return '—';
         }
+        if (key.includes('材質') && first?.raw_value) return first.raw_value;
         return options?.[input.value] || item.review_value || first?.raw_value || '—';
       })();
       const label = element('strong','review-label',labelText);
@@ -241,7 +242,7 @@
   }
   window.addEventListener('resize', syncStickyOffset);
   function workingCopy(item) {
-    return {supplier_code:item.supplier_code,all_materials:item.all_materials || [],fields:Object.fromEntries(Object.entries(item.fields).map(([key,field]) => [key,{value:field.value,status:field.status,manual_confirmed:field.history.some(h => h.action === 'MANUAL_CONFIRMED')}]))};
+    return {supplier_code:item.supplier_code,all_materials:item.all_materials || [],fields:Object.fromEntries(Object.entries(item.fields).map(([key,field]) => [key,{value:field.value,status:field.status,manual_confirmed:field.history.some(h => h.action === 'MANUAL_CONFIRMED'),source_raw:field.sources?.[0]?.raw_value || ''}]))};
   }
   function updateRecord(updated, current = record()) {
     for (const [key,item] of Object.entries(updated.fields)) {
