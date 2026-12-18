@@ -250,11 +250,11 @@
       const valueCell = element('td','value-cell');
       const raw = displayValue(item);
       let input;
+      let initialValue = raw;
       const options = key === '工場' ? current.factory_options : settings.dropdowns[key];
       const isMaterialPicker = key.includes('材質') && Array.isArray(settings.material_options) && settings.material_options.length > 0;
       if (isMaterialPicker) {
         materialList();
-        const initialValue = raw;
         let currentValue = edits[key] ?? initialValue;
         const trigger = element('button', 'mat-picker-trigger field-value');
         trigger.type = 'button';
@@ -301,7 +301,7 @@
         input.value = raw;
       }
       // Compare against the rendered baseline, including browser newline normalization.
-      const initialValue = input.value;
+      initialValue = input.value;
       input.value = edits[key] ?? initialValue;
       showEditStatus();
       input.disabled = !editable(key); input.setAttribute('aria-label',key + ' 拟填值');
