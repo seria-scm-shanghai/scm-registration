@@ -73,7 +73,124 @@
     $('files').disabled = value || !permitted('file.import');
     $('record').disabled = value;
     $('normalize-names').disabled = value || !batch || !editable('商品名称');
-    for (const item of $('fields').querySelectorAll('input,textarea,select')) item.disabled = value || !editable(item.dataset.key);
+    for (const item of $('fields').querySelectorAll('input,textarea,select,.mat-picker-trigger')) item.disabled = value || !editable(item.dataset.key);
+  }
+  const _smallKana = {'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ'};
+  function normMatSearch(str) {
+    return String(str || '').normalize('NFKC').toLowerCase().replace(/[ァィゥェォ]/g, ch => _smallKana[ch]).replace(/[ー・\s]+/g, '');
+  }
+  function materialList() {
+    if (!settings?._matList) {
+      settings._matList = (settings?.material_options || []).map(opt => ({
+        code: opt.code,
+        ja: opt.ja,
+        zh: opt.zh || '',
+        label: opt.code + ' ' + opt.ja + (opt.zh ? '（' + opt.zh + '）' : ''),
+        search: normMatSearch(opt.code + ' ' + opt.ja + ' ' + (opt.zh || '')),
+      }));
+      settings._matByCode = Object.fromEntries(settings._matList.map(opt => [opt.code, opt]));
+    }
+    return settings._matList;
+  }
+  let activeMatPanel = null;
+  function closeMatPanel() {
+    if (!activeMatPanel) return;
+    activeMatPanel.cleanup();
+    activeMatPanel = null;
+  }
+  function openMatPanel(trigger, currentVal, onSelect) {
+    if (activeMatPanel && activeMatPanel.trigger === trigger) { closeMatPanel(); return; }
+    closeMatPanel();
+    const list = materialList();
+    const panel = element('div', 'mat-picker-panel');
+    const searchWrap = element('div', 'mat-picker-search-wrap');
+    const search = element('input', 'mat-picker-search');
+    search.type = 'search';
+    search.placeholder = '搜索编号 / 日文 / 中文（如 004、PP、塩化ビニール、聚丙烯）';
+    searchWrap.append(search);
+    const listBox = element('div', 'mat-picker-list');
+    listBox.setAttribute('role', 'listbox');
+    panel.append(searchWrap, listBox);
+    document.body.append(panel);
+
+    const rect = trigger.getBoundingClientRect();
+    const panelWidth = Math.max(rect.width, 340);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - panelWidth - 8));
+    const spaceBelow = window.innerHeight - rect.bottom - 8;
+    const spaceAbove = rect.top - 8;
+    panel.style.width = Math.min(panelWidth, window.innerWidth - 16) + 'px';
+    panel.style.left = left + 'px';
+    if (spaceBelow < 240 && spaceAbove > spaceBelow) {
+      panel.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+      panel.style.maxHeight = Math.min(310, spaceAbove - 8) + 'px';
+    } else {
+      panel.style.top = (rect.bottom + 4) + 'px';
+      panel.style.maxHeight = Math.min(310, Math.max(160, spaceBelow - 4)) + 'px';
+    }
+
+    let rendered = [];
+    let activeIdx = -1;
+    function highlight(idx) {
+      if (!rendered.length) { activeIdx = -1; return; }
+      activeIdx = (idx + rendered.length) % rendered.length;
+      rendered.forEach((btn, i) => btn.classList.toggle('is-active', i === activeIdx));
+      rendered[activeIdx]?.scrollIntoView({block: 'nearest'});
+    }
+    function renderOptions(query) {
+      const tokens = String(query || '').trim().split(/\s+/).map(normMatSearch).filter(Boolean);
+      const matched = tokens.length ? list.filter(opt => tokens.every(t => opt.search.includes(t))) : list;
+      listBox.replaceChildren();
+      rendered = [];
+      activeIdx = -1;
+      if (!tokens.length) {
+        const emptyBtn = element('button', 'mat-picker-opt' + (!currentVal ? ' is-selected' : ''));
+        emptyBtn.type = 'button';
+        emptyBtn.setAttribute('role', 'option');
+        emptyBtn.textContent = '（留空）';
+        emptyBtn.onclick = () => { onSelect(''); closeMatPanel(); trigger.focus(); };
+        listBox.append(emptyBtn);
+        rendered.push(emptyBtn);
+      }
+      for (const opt of matched) {
+        const btn = element('button', 'mat-picker-opt' + (opt.code === currentVal ? ' is-selected' : ''));
+        btn.type = 'button';
+        btn.setAttribute('role', 'option');
+        btn.append(element('span', 'mat-picker-code', opt.code), element('span', '', opt.ja));
+        if (opt.zh) btn.append(element('span', 'mat-picker-zh', '（' + opt.zh + '）'));
+        btn.onclick = () => { onSelect(opt.code); closeMatPanel(); trigger.focus(); };
+        listBox.append(btn);
+        rendered.push(btn);
+      }
+      if (!rendered.length) {
+        listBox.append(element('div', 'mat-picker-empty', '未找到匹配材质'));
+      } else {
+        const selIdx = rendered.findIndex(b => b.classList.contains('is-selected'));
+        highlight(selIdx >= 0 ? selIdx : 0);
+      }
+    }
+    renderOptions('');
+    search.oninput = () => renderOptions(search.value);
+    search.onkeydown = event => {
+      if (event.key === 'ArrowDown') { event.preventDefault(); highlight(activeIdx + 1); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); highlight(activeIdx - 1); }
+      else if (event.key === 'Enter') { event.preventDefault(); rendered[activeIdx]?.click(); }
+      else if (event.key === 'Escape') { event.preventDefault(); closeMatPanel(); trigger.focus(); }
+    };
+    const onDocDown = event => { if (!panel.contains(event.target) && !trigger.contains(event.target)) closeMatPanel(); };
+    const onScroll = event => { if (!panel.contains(event.target)) closeMatPanel(); };
+    document.addEventListener('mousedown', onDocDown);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', closeMatPanel);
+    activeMatPanel = {
+      trigger,
+      cleanup() {
+        document.removeEventListener('mousedown', onDocDown);
+        window.removeEventListener('scroll', onScroll, true);
+        window.removeEventListener('resize', closeMatPanel);
+        panel.remove();
+      },
+    };
+    search.focus();
   }
   async function action(task) {
     if (working) return;
@@ -106,6 +223,7 @@
       (filter === 'conflict' && item.status === 'CONFLICT') || (filter === 'missing' && !(editedValue ?? displayValue(item)));
   }
   function renderFields() {
+    closeMatPanel();
     const current = record();
     const edits = current.edits ??= {};
     $('fields').replaceChildren();
@@ -133,6 +251,40 @@
       const raw = displayValue(item);
       let input;
       const options = key === '工場' ? current.factory_options : settings.dropdowns[key];
+      const isMaterialPicker = key.includes('材質') && Array.isArray(settings.material_options) && settings.material_options.length > 0;
+      if (isMaterialPicker) {
+        materialList();
+        const initialValue = raw;
+        let currentValue = edits[key] ?? initialValue;
+        const trigger = element('button', 'mat-picker-trigger field-value');
+        trigger.type = 'button';
+        trigger.dataset.key = key;
+        trigger.setAttribute('aria-label', key + ' 选择材质');
+        const textSpan = element('span', 'mat-picker-text');
+        const caret = element('span', 'mat-picker-caret', '▾');
+        trigger.append(textSpan, caret);
+        function syncMatTrigger() {
+          const opt = settings._matByCode?.[currentValue];
+          textSpan.textContent = opt ? opt.label : (currentValue || '（留空）');
+          trigger.classList.toggle('is-empty', !currentValue);
+        }
+        syncMatTrigger();
+        showEditStatus();
+        trigger.disabled = !editable(key);
+        trigger.title = '点击展开可检索材质列表（支持编号、日文、中文及模糊拼写）';
+        trigger.onclick = () => {
+          if (trigger.disabled) return;
+          openMatPanel(trigger, currentValue, nextCode => {
+            currentValue = nextCode;
+            syncMatTrigger();
+            if (currentValue === initialValue) delete edits[key];
+            else edits[key] = currentValue;
+            showEditStatus();
+          });
+        };
+        valueCell.append(trigger);
+        input = { value: currentValue };
+      } else {
       if (options) {
         input = element('select');
         input.append(new Option(key === '工場' ? '请选择工厂' : '（留空）',''));
@@ -156,6 +308,7 @@
       if (item.target_unit) input.setAttribute('title','标准单位：' + item.target_unit + '；只填写数字');
       valueCell.append(input);
       if (key.includes('材質')) input.title = '每栏填写一个材质名称或 MAT_CD';
+      }
       const sourceCell = element('td','source-cell');
       const first = item.sources[0];
       const labelText = (() => {
@@ -181,19 +334,21 @@
       }
       if (first) sourceCell.append(details);
       if (item.status !== 'MANUAL_CONFIRMED') for (const warning of item.warnings) sourceCell.append(element('div', warning === 'DIMENSION_OVER_1M' ? 'value-note alert-warn' : 'value-note', warnings[warning] || warning));
-      input.oninput = () => {
-        autoResizeTextarea(input);
-        if (!editable(key)) return;
-        if (input.value === initialValue) delete edits[key];
-        else edits[key] = input.value;
-        showEditStatus();
-      };
-      input.onchange = () => {
-        if (options) label.textContent = options[input.value] || '—';
-        input.oninput();
-      };
+      if (!isMaterialPicker) {
+        input.oninput = () => {
+          autoResizeTextarea(input);
+          if (!editable(key)) return;
+          if (input.value === initialValue) delete edits[key];
+          else edits[key] = input.value;
+          showEditStatus();
+        };
+        input.onchange = () => {
+          if (options) label.textContent = options[input.value] || '—';
+          input.oninput();
+        };
+      }
       row.append(name,valueCell,sourceCell); $('fields').append(row);
-      autoResizeTextarea(input);
+      if (!isMaterialPicker) autoResizeTextarea(input);
     }
     if (!$('fields').children.length) { const row = element('tr'); const cell = element('td','placeholder','没有符合此筛选的字段'); cell.colSpan = 3; row.append(cell); $('fields').append(row); }
   }

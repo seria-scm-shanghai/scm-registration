@@ -350,3 +350,76 @@ body.embed-mode .workspace { margin-top: 0; }
 
 [hidden] { display: none !important; }
 #pilot-code { margin: 0 .55rem; padding: .45rem; border: 1px solid #b6c8ce; border-radius: 4px; }
+
+.mat-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 29px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+}
+.mat-picker-trigger:hover:enabled { border-color: #9cb3bc; }
+.mat-picker-trigger.is-empty { color: var(--muted); }
+.mat-picker-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.mat-picker-caret { color: var(--muted); font-size: 10px; flex-shrink: 0; }
+.mat-picker-panel {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  max-height: 310px;
+  background: #fff;
+  border: 1px solid #b5c6ce;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(17, 36, 48, 0.16);
+  overflow: hidden;
+}
+.mat-picker-search-wrap {
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+  background: #f8fbfb;
+}
+.mat-picker-search {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #b5c6ce;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 13px;
+  color: var(--ink);
+}
+.mat-picker-list {
+  overflow-y: auto;
+  flex: 1;
+  padding: 4px 0;
+}
+.mat-picker-opt {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  line-height: 1.35;
+}
+.mat-picker-opt:hover, .mat-picker-opt.is-active { background: var(--teal-light); }
+.mat-picker-opt.is-selected { background: #d6ede8; font-weight: 600; color: #0e5851; }
+.mat-picker-code {
+  font: 12px ui-monospace, Consolas, monospace;
+  color: var(--teal);
+  flex-shrink: 0;
+}
+.mat-picker-zh { color: var(--muted); font-size: 12px; }
+.mat-picker-empty { padding: 14px 10px; text-align: center; color: var(--muted); font-size: 12px; }
