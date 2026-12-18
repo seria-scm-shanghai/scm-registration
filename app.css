@@ -423,3 +423,31 @@ body.embed-mode .workspace { margin-top: 0; }
 }
 .mat-picker-zh { color: var(--muted); font-size: 12px; }
 .mat-picker-empty { padding: 14px 10px; text-align: center; color: var(--muted); font-size: 12px; }
+
+.product-thumb {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-thumb:hover { border-color: var(--teal); box-shadow: 0 2px 8px rgba(22, 119, 110, 0.18); }
+.product-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.photo-lightbox {
+  max-width: min(92vw, 860px);
+  max-height: 90vh;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 20px 48px rgba(23, 46, 59, 0.28);
+}
+.photo-lightbox::backdrop { background: rgba(23, 46, 59, 0.52); }
+.photo-lightbox-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+.photo-lightbox img { display: block; max-width: 100%; max-height: calc(90vh - 80px); margin: 0 auto; object-fit: contain; border-radius: 6px; }

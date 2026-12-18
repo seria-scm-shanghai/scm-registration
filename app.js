@@ -352,12 +352,39 @@
     }
     if (!$('fields').children.length) { const row = element('tr'); const cell = element('td','placeholder','没有符合此筛选的字段'); cell.colSpan = 3; row.append(cell); $('fields').append(row); }
   }
+  function updateProductPhoto(current) {
+    const btn = $('product-photo-btn');
+    const img = $('product-photo-img');
+    if (!btn || !img) return;
+    const jan = String(current?.jan || '').trim();
+    let url = '';
+    if (jan && settings?.photo_base_url) url = settings.photo_base_url.replace(/\/+$/, '') + '/' + encodeURIComponent(jan) + '.jpg';
+    else if (jan && settings?.photo_mode === 'local') url = api + '/photos/' + encodeURIComponent(jan);
+    if (!url) { btn.hidden = true; img.removeAttribute('src'); return; }
+    btn.hidden = true;
+    img.onload = () => { if (record()?.jan === jan) btn.hidden = false; };
+    img.onerror = () => { btn.hidden = true; };
+    img.src = url;
+    btn.onclick = () => {
+      const dialog = $('photo-lightbox');
+      const fullImg = $('photo-lightbox-img');
+      const titleEl = $('photo-lightbox-title');
+      if (!dialog || !fullImg) return;
+      if (titleEl) titleEl.textContent = jan + (current.fields?.['商品名称']?.value ? ' · ' + current.fields['商品名称'].value : '');
+      fullImg.src = url;
+      dialog.onclick = ev => { if (ev.target === dialog) dialog.close(); };
+      const closeBtn = $('photo-lightbox-close');
+      if (closeBtn) closeBtn.onclick = () => dialog.close();
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+    };
+  }
   function render() {
     $('empty').hidden = Boolean(batch); $('review').hidden = !batch;
     if (!batch) return;
     const current = record();
     $('batch-number').textContent = batch.records.length + ' 个商品';
     $('product-title').textContent = current.fields['商品名称'].value || '待补充商品名称';
+    updateProductPhoto(current);
     batch.status = batch.records.every(r => r.ready) ? 'READY' : 'REVIEW_REQUIRED';
     const status = badge(batch.status); $('batch-status').className = status.className; $('batch-status').textContent = status.textContent;
     $('record').replaceChildren(...batch.records.map(r => new Option(r.jan + (r.ready ? ' · 已就绪' : ' · 待核对'),r.jan)));

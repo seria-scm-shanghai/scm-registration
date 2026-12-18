@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>登录资料 · SCM</title>
-  <link rel="stylesheet" href="./app.css?v=16">
-  <script defer src="./app.js?v=31"></script>
+  <link rel="stylesheet" href="./app.css?v=17">
+  <script defer src="./app.js?v=32"></script>
 </head>
 <body data-api-path="https://cloud1-d2gcviutuf82a0f17-1429108820.ap-shanghai.app.tcloudbase.com/scm-registration-pilot" data-link-mode="true">
   <main>
@@ -35,7 +35,7 @@
         <div id="empty" class="empty">生成预览后可编辑字段并导出 Excel 与 CSV 压缩包。</div>
         <div id="review" hidden>
           <div class="review-header">
-            <div class="product-heading"><h2 id="product-title"></h2><span id="batch-status" class="status"></span></div>
+            <div class="product-heading"><button id="product-photo-btn" type="button" class="product-thumb" title="点击查看大图" hidden><img id="product-photo-img" alt="商品照片"></button><h2 id="product-title"></h2><span id="batch-status" class="status"></span></div>
             <div class="record-line"><label for="record">JAN</label><select id="record"></select></div>
             <div class="export-actions">
               <button id="embed-cancel" type="button" class="button secondary" hidden>发现有误 · 返回重传</button>
@@ -62,6 +62,13 @@
       <button id="export-confirm-no" type="button" class="button secondary">否，暂不导出</button>
       <button id="export-confirm-yes" type="button" class="button primary">是，继续导出</button>
     </div>
+  </dialog>
+  <dialog id="photo-lightbox" class="photo-lightbox" aria-label="商品照片大图">
+    <div class="photo-lightbox-head">
+      <strong id="photo-lightbox-title"></strong>
+      <button id="photo-lightbox-close" type="button" class="button secondary">关闭</button>
+    </div>
+    <img id="photo-lightbox-img" alt="商品照片大图">
   </dialog>
 </body>
 </html>
